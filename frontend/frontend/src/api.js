@@ -1,4 +1,4 @@
-// src/api.js
+
 const BASE_URL = "http://localhost:5000";
 
 export const signupUser = async (userData) => {
