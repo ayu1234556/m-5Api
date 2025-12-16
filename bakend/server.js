@@ -1,53 +1,81 @@
-const express = require("express");
-const mongoose = require("mongoose");
-const cors = require("cors");
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
 
 const app = express();
-app.use(express.json());
-app.use(cors());
 
-// MongoDB Local Connection
-mongoose.connect("mongodb://localhost:27017/entertainmentDB")
+// Middleware
+app.use(cors()); // frontend se requests allow
+app.use(express.json()); 
+
+// MongoDB connection
+mongoose.connect("mongodb://127.0.0.1:27017/entertainmentDB")
   .then(() => console.log("MongoDB Connected"))
-  .catch(err => console.log(err));
+  .catch(err => console.log("MongoDB Error:", err));
 
-// SCHEMA
-const UserSchema = new mongoose.Schema({
+// Schema
+const userSchema = new mongoose.Schema({
   name: String,
   age: Number,
-  interest: String,
   city: String,
-  email: String,
+  email: { type: String, unique: true },
   password: String
-});
+}, { timestamps: true });
 
-const User = mongoose.model("users", UserSchema);
+const User = mongoose.model("User", userSchema);
 
-// SIGNUP (POST)
+/// Signup Route
 app.post("/signup", async (req, res) => {
   try {
-    let data = new User(req.body);
-    await data.save();
-    res.json({ message: "Signup Successful!", data });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const { email } = req.body;
+
+    // ❌ Email pehle se registered
+    const userExists = await User.findOne({ email });
+    if (userExists) {
+      return res.status(400).json({ message: "Email already registered" });
+    }
+
+    // ✅ New user
+    const user = new User(req.body);
+    await user.save();
+
+    res.json({ message: "Signup Successful", user });
+
+  } catch (err) {
+    res.status(500).json({ message: "Server Error" });
   }
 });
 
-// LOGIN (GET)
-// /login?email=ayushi@gmail.com&password=1234
-app.get("/login", async (req, res) => {
-  const { email, password } = req.query;
+// Login Route
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
-  const user = await User.findOne({ email });
+    const user = await User.findOne({ email });
 
-  if (!user) return res.json({ message: "User Not Found" });
+    // ❌ Email nahi mila
+    if (!user) {
+      return res.status(404).json({ message: "Wrong Email" });
+    }
 
-  if (user.password !== password)
-    return res.json({ message: "Wrong Password" });
+    // ❌ Password galat
+    if (user.password !== password) {
+      return res.status(400).json({ message: "Wrong Password" });
+    }
 
-  res.json({ message: "Login Successful", user });
+    // ✅ Email + Password correct
+    res.json({ message: "Login Successful", user });
+
+  } catch (err) {
+    res.status(500).json({ message: "Server Error" });
+  }
 });
 
-// Start Server
-app.listen(5000, () => console.log("Server running at PORT 5000"));
+app.get("/test", (req, res) => {
+  res.json({ msg: "Backend working" });
+});
+
+
+// Start server
+const PORT = 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

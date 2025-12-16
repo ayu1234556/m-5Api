@@ -1,1 +1,1 @@
-# Entertainment Backend
+# Entertaiment Full Stack App
